@@ -1,12 +1,18 @@
-# AudioStory Studio V2.0
+# AudioStory Studio V2.1
 
 [Try the free public app](https://audiostory-studio.stonemagar63.chatgpt.site)
 
-Free personal and educational multilingual audio creation. Runs neural Piper VITS speech synthesis in a browser worker using ONNX Runtime Web and the Piper phonemizer. It does not require a paid shared API key, a Python server, or a login. First use downloads external voice model weights (roughly 63–77 MB per model) which the browser may cache; the browser runtime assets are restored during the build. Text, recordings and background audio are processed locally. Recent Chromium browsers are recommended. Device performance, download availability and pronunciation vary.
+Free personal and educational multilingual audio creation. Runs neural Piper VITS speech synthesis in a browser worker using ONNX Runtime Web, the Piper phonemizer and a grapheme-based VITS voice. It does not require a paid shared API key, a Python server, or a login. First use downloads external voice model weights (roughly 63–114 MB per model) which the browser may cache; the browser runtime assets are restored during the build. Text, recordings and background audio are processed locally. Recent Chromium browsers are recommended. Device performance, download availability and pronunciation vary.
 
 ## Features
 
-18 Nepali speakers sharing a model, male/female English models and two Hindi voices (the latter for non-commercial use), single/dialogue/alternating narration, script import, chapter splitting, previews, speed and pitch, volume normalization, authorized background audio mixing, WAV/MP3 and chapter ZIP export, and private browser-based recording library.
+19 Nepali voices (18 female speakers sharing a model and one genuine male voice), male/female English and Hindi voices (Hindi for non-commercial use), language and gender filters, distinct voice display names, single/dialogue/alternating narration, script import, chapter splitting, previews, speed and pitch, volume normalization, authorized background audio mixing, WAV/MP3 and chapter ZIP export, and private browser-based recording library.
+
+## Nepali voice guide
+
+- **Diwas (male):** separate 114 MB Nepali-English VITS model, intended for research and education only; first use downloads the model. English words known to its pronunciation dictionary can be entered in Roman script; write unknown words in Devanagari. For long scripts, shorter clips and a recent Chromium browser are recommended. Voice quality and speed depend on the device.
+- **Aasha through Tara (female):** the 18 original Piper voices, sharing one approximately 77 MB model. These display names are fictional aliases, not the actual speakers' names.
+- Open Voice library, choose नेपाली and filter by gender. Preview a voice, then assign it as Speaker A or B. The Nepali sample dialogue uses Diwas and Aasha.
 
 ## Run locally
 
@@ -102,7 +108,8 @@ Open http://127.0.0.1:4173 in a recent Chromium browser. Keep the terminal runni
 
 ## Model credits
 
-- Nepali Piper Google model, OpenSLR 43 (Google LLC, CC BY-SA 4.0).
+- Nepali female Piper Google model, OpenSLR 43 (Google LLC, CC BY-SA 4.0).
+- Nepali male: [Nepali-English Code-Mixed VITS](https://huggingface.co/diwass/nepali-english-codemixed-vits), by Diwas Shrestha, Aagav Ojha and Aabartan Man Karmacharya, Pulchowk Campus, Tribhuvan University (2026), CC BY-SA 4.0. The model and pronunciation dictionary are downloaded from pinned revision `b99ff45f4ce4ff1e119efcd5e923a572dd509c6a`. The author consented to voice release for research and education; use only for those purposes, never impersonate or pass synthetic speech off as real. The browser frontend adapts the model's documented symbol mapping and normalisation.
 - Hindi Pratham and Priyamvada models, AI4Bharat Indic corpus (CC BY-NC-SA 4.0).
 - English Ryan and Lessac model cards in https://huggingface.co/rhasspy/piper-voices.
 - Voice models are accessed at pinned revisions of the Piper voices repository, not redistributed with the app.
@@ -112,4 +119,4 @@ The static web files in dist/ are the deployable app. The first local Windows ve
 
 ## Licensing
 
-The hosted tool is free to use. Third-party software and model assets retain their own licences and conditions; Hindi voices are non-commercial. No blanket open-source licence is asserted for the original application code. The ES-module phonemizer adapter in `dist/assets/phonemize.mjs` is derived from the pinned Piper WASM package; the original package and corresponding upstream source are linked above.
+The hosted tool is free to use. Third-party software and model assets retain their own licences and conditions; Hindi voices are non-commercial; Diwas is intended for research and education only. No blanket open-source licence is asserted for the original application code. The ES-module phonemizer adapter in `dist/assets/phonemize.mjs` is derived from the pinned Piper WASM package; the original package and corresponding upstream source are linked above.

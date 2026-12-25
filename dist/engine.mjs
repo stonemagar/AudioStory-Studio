@@ -2,19 +2,23 @@
 const HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/';
 const old = '2525f22960f62209936f0ae3cce3ffe7b2c18f1f/';
 const hindi = '5b44ec7bab7c5822cfec48fbd5aa99db71a823d6/';
+const maleBase = 'https://huggingface.co/diwass/nepali-english-codemixed-vits/resolve/b99ff45f4ce4ff1e119efcd5e923a572dd509c6a/';
 const models = {
+ neMale:{url:maleBase+'model.onnx',dictionary:maleBase+'word_to_devanagari_dict.json',size:114,label:'Diwas Nepali male',engine:'grapheme-vits'},
  ne: { url: HF+old+'ne/ne_NP/google/medium/ne_NP-google-medium.onnx', size: 77, label:'Nepali multi-speaker' },
  enMale:{url:HF+old+'en/en_US/ryan/medium/en_US-ryan-medium.onnx',size:63,label:'Ryan'},
  enFemale:{url:HF+old+'en/en_US/lessac/medium/en_US-lessac-medium.onnx',size:63,label:'Lessac'},
  hiMale:{url:HF+hindi+'hi/hi_IN/pratham/medium/hi_IN-pratham-medium.onnx',size:64,label:'Pratham'},
  hiFemale:{url:HF+hindi+'hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx',size:64,label:'Priyamvada'}
 };
+const nepaliNames=['Aasha','Anjali','Bimala','Dipika','Gita','Ishani','Kamala','Laxmi','Maya','Nisha','Prabha','Puja','Rachana','Renu','Sabina','Sita','Sunita','Tara'];
 export const VOICES = [
- ...Array.from({length:18},(_,i)=>({id:'ne-'+i,name:'Nepali '+String(i+1).padStart(2,'0'),lang:'ne',language:'नेपाली · Nepali',gender:'Speaker '+(i+1),speaker:i,model:models.ne,description:'Nepali neural voice'})),
+ {id:'ne-male',name:'Diwas',lang:'ne',language:'नेपाली · Nepali',gender:'Male',speaker:0,model:models.neMale,description:'Genuine male VITS · research and education only; write English words in Devanagari for best results',sample:'नमस्कार। आज हामी पाइथनको यात्रा र कृत्रिम बुद्धिमत्ताको संसारबारे कुरा गर्नेछौँ।'},
+ ...nepaliNames.map((name,i)=>({id:'ne-'+i,name,lang:'ne',language:'नेपाली · Nepali',gender:'Female',speaker:i,model:models.ne,description:'Nepali neural voice · display alias '+String(i+1).padStart(2,'0')})),
  {id:'en-m',name:'Ryan',lang:'en',language:'English · US',gender:'Male',speaker:0,model:models.enMale,description:'Clear, American English'},
  {id:'en-f',name:'Lessac',lang:'en',language:'English · US',gender:'Female',speaker:0,model:models.enFemale,description:'Natural, American English'},
- {id:'hi-m',name:'Pratham',lang:'hi',language:'हिन्दी · Hindi',gender:'Voice A',speaker:0,model:models.hiMale,description:'Hindi neural voice'},
- {id:'hi-f',name:'Priyamvada',lang:'hi',language:'हिन्दी · Hindi',gender:'Voice B',speaker:0,model:models.hiFemale,description:'Hindi neural voice'},
+ {id:'hi-m',name:'Pratham',lang:'hi',language:'हिन्दी · Hindi',gender:'Male',speaker:0,model:models.hiMale,description:'Hindi neural voice'},
+ {id:'hi-f',name:'Priyamvada',lang:'hi',language:'हिन्दी · Hindi',gender:'Female',speaker:0,model:models.hiFemale,description:'Hindi neural voice'},
 ];
 export const voiceById = id => VOICES.find(v=>v.id===id);
 export const SAMPLE_LINES = {

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0c0e16">
 <meta name="description" content="A free multilingual voice studio. Create spoken stories, educational lessons and podcasts in your browser.">
-<title>AudioStory Studio — Free neural audio creation</title>
+<title>AudioStory Studio V2.1 — Free neural audio creation</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238d7dff'/%3E%3Cpath stroke='white' stroke-width='5' stroke-linecap='round' d='M14 27v10m9-19v28m9-36v44m9-35v26m9-17v8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css">
 </head>
@@ -47,7 +47,7 @@
        <div class="sectionrule"></div>
        <div class="musicline"><label for="music">Background audio</label><button class="link-action" id="removeMusic" hidden>Remove</button></div><label class="upload"><input id="music" type="file" accept="audio/*" hidden><span>＋</span><div id="musicName">Add your own audio <small>MP3, WAV, M4A · 10 MB max</small></div></label>
        <div id="musicSettings" hidden><label class="range-label" for="musicLevel">Background level <output id="musicVal">8%</output></label><input id="musicLevel" type="range" min="0" max="25" value="8"></div>
-       <div class="info"><span>ⓘ</span><div>First use downloads a voice model (about 60–80 MB each). Keep this tab open while generating.</div></div>
+       <div class="info"><span>ⓘ</span><div>First use downloads a voice model (about 60–114 MB each). Keep this tab open while generating.</div></div>
        <button class="primary" id="generate" disabled><span class="spark">✦</span> Generate audio</button>
        <div class="footnote">MP3 &amp; WAV export · No account required</div>
      </aside>
@@ -55,7 +55,7 @@
     <section id="progress" class="panel progress-panel" aria-live="polite" hidden><div class="progress-header"><div><h2 id="progressTitle">Generating audio…</h2><p id="progressText"></p></div><span id="progressPct">0%</span></div><div class="progress-track"><div id="progressFill"></div></div><button class="outline" id="cancel">Cancel generation</button></section>
     <section id="result" class="panel result" hidden></section>
   </section>
-  <section id="voicesPage" hidden><div class="heading"><div><h1>Voice library</h1><p>Choose a neural speaker, then preview a short sample.</p></div><button class="outline" id="manageModels">Manage downloads</button></div><div class="filters" id="voiceFilters"><button class="active" data-lang="all">All voices</button><button data-lang="ne">नेपाली</button><button data-lang="en">English</button><button data-lang="hi">हिन्दी</button></div><div id="voiceGrid" class="voice-grid"></div></section>
+  <section id="voicesPage" hidden><div class="heading"><div><h1>Voice library</h1><p>Choose a neural speaker, then preview a short sample.</p></div><button class="outline" id="manageModels">Manage downloads</button></div><div class="filters" id="voiceFilters"><button class="active" data-lang="all">All voices</button><button data-lang="ne">नेपाली</button><button data-lang="en">English</button><button data-lang="hi">हिन्दी</button><label class="gender-filter">Gender <select id="genderFilter" aria-label="Filter voices by gender"><option value="all">All</option><option>Male</option><option>Female</option></select></label></div><div id="voiceGrid" class="voice-grid"></div></section>
   <section id="libraryPage" hidden><div class="heading"><div><h1>My recordings</h1><p>Your recordings stay in this browser. Download a backup to keep them.</p></div><button class="primary small" id="newAudio">Create audio</button></div><div id="recordings" class="records"></div></section>
  </main>
  <footer><span>AudioStory Studio</span><button id="credits" class="link-action">Model credits &amp; privacy</button></footer>

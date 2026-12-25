@@ -1,6 +1,7 @@
 import * as ort from './assets/ort.wasm.min.mjs';
 import {createPiperPhonemize} from './assets/phonemize.mjs';
 import {voiceById} from './engine.mjs';
+import {maleIds} from './ne-male.mjs';
 
 ort.env.wasm.numThreads=1;
 ort.env.wasm.wasmPaths=new URL('./assets/',self.location.href).href;
@@ -34,7 +35,7 @@ async function configFor(voice,id){
  const url=voice.model.url;
  if(sessions.has(url))return sessions.get(url);
  const task=(async()=>{
-   const cfg=JSON.parse(new TextDecoder().decode(await fetchFile(url+'.json',id,'voice configuration')));
+   const cfg=voice.model.engine==='grapheme-vits'?{audio:{sample_rate:22050},inference:{noise_scale:.667,length_scale:1,noise_w:.8}}:JSON.parse(new TextDecoder().decode(await fetchFile(url+'.json',id,'voice configuration')));
    const buf=await fetchFile(url,id,voice.model.label+' voice model');
    signal(id,'loading','Preparing neural voice…');
    const session=await ort.InferenceSession.create(buf,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
@@ -72,7 +73,11 @@ async function generate({id,text,voiceId,speed,pitch}){
  const voice=voiceById(voiceId);if(!voice)throw Error('Unknown voice.');
  const {cfg,session}=await configFor(voice,id);
  signal(id,'synthesizing','Synthesizing speech…');
- const lines=await phonemize(text,cfg.espeak.voice);
+ let lines;
+ if(voice.model.engine==='grapheme-vits'){
+   const dict=/[A-Za-z]/.test(text)?JSON.parse(new TextDecoder().decode(await fetchFile(voice.model.dictionary,id,'Nepali-English pronunciation dictionary'))):{};
+   lines=[maleIds(text,dict)];
+ }else lines=await phonemize(text,cfg.espeak.voice);
  const factor=Math.pow(2,(pitch||0)/12);
  const pieces=[];
  for(const ids of lines){

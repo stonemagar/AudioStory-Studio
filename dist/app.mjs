@@ -5,7 +5,7 @@ import {zipSync,strToU8} from './assets/fflate.mjs';
 const $=id=>document.getElementById(id);
 const fields=['title','script','mode','voiceA','voiceB','speed','pitch','volume','pause','musicLevel'];
 let running=false, activeWorker=null, pending=null, sequence=0, cancelled=false, musicFile=null, currentRecord=null, playerURL=null, sampleAudio=null, sampleURL=null;
-let library=[], voiceFilter='all';
+let library=[], voiceFilter='all', genderFilter='all';
 const SAMPLE = `# अध्याय १: पाइथनको यात्रा
 [A] नमस्कार! आज हामी पाइथनको संसारमा यात्रा गर्दैछौँ। आरवलाई कृत्रिम बुद्धिमत्ता सिक्न मन थियो।
 [B] तर उसले सोच्यो, संसारमा यति धेरै प्रोग्रामिङ भाषा हुँदाहुँदै किन पाइथन रोज्ने?
@@ -21,14 +21,15 @@ function format(sec){if(!Number.isFinite(sec))return '0:00';let s=Math.round(sec
 const delay=()=>new Promise(r=>setTimeout(r,0));
 function saveDraft(){try{localStorage.setItem('audiostory-v2-draft',JSON.stringify({...Object.fromEntries(fields.map(id=>[id,$(id).value])),chapters:$('chapters').checked,normalize:$('normalize').checked}))}catch{}}
 function restoreDraft(){try{const d=JSON.parse(localStorage.getItem('audiostory-v2-draft')||'{}');fields.forEach(k=>{if(d[k]!==undefined)$(k).value=d[k]});for(const k of ['chapters','normalize'])if(d[k]!==undefined)$(k).checked=d[k]}catch{}}
-function fillVoices(select){for(const lang of ['ne','en','hi']){const group=document.createElement('optgroup');group.label=VOICES.find(v=>v.lang===lang).language;for(const v of VOICES.filter(x=>x.lang===lang))group.append(new Option(v.name+' · '+v.gender,v.id));select.append(group)}}
+function fillVoices(select){for(const lang of ['ne','en','hi'])for(const gender of ['Male','Female']){const voices=VOICES.filter(v=>v.lang===lang&&v.gender===gender);if(!voices.length)continue;const group=document.createElement('optgroup');group.label=voices[0].language+' · '+gender;for(const v of voices)group.append(new Option(v.name+' · '+v.gender,v.id));select.append(group)}}
+function voiceDetail(id){const v=voiceById(id);return v?v.language+' · '+v.gender+(v.id==='ne-male'?' · education/research':''):'Choose a voice'}
 function refresh(){
  const s=$('script').value;const n=s.trim()?s.trim().split(/\s+/u).length:0;
  $('words').textContent=n.toLocaleString()+' words';$('chars').textContent=s.length.toLocaleString()+' / 60,000 characters';$('time').textContent=n?'~'+Math.max(1,Math.round(n/(140*Number($('speed').value))))+' min':'~0 min';
  $('generate').disabled=running||!s.trim();
  $('voiceBbox').hidden=$('mode').value==='single';
- $('voiceADetail').textContent=voiceById($('voiceA').value)?.language||'Choose a voice';
- $('voiceBDetail').textContent=voiceById($('voiceB').value)?.language||'Choose a voice';
+ $('voiceADetail').textContent=voiceDetail($('voiceA').value);
+ $('voiceBDetail').textContent=voiceDetail($('voiceB').value);
  $('speedVal').textContent=Number($('speed').value).toFixed(2)+'×';$('pitchVal').textContent=(+$('pitch').value>0?'+':'')+$('pitch').value+' st';$('volumeVal').textContent=$('volume').value+'%';$('pauseVal').textContent=$('pause').value+' ms';$('musicVal').textContent=$('musicLevel').value+'%';
  $('tip').innerHTML=$('mode').value==='dialogue'?'Start speaker turns with <code>[A]</code> or <code>[B]</code>. Use <code># Chapter 1</code> to add chapters.':'Use headings like <code># Chapter 1</code> to organise your narration.';
 }
@@ -46,7 +47,7 @@ function getPlan(){
  if(!segments.length)throw Error('Enter a script with some spoken text.');
  return segments;
 }
-function loadSample(text=SAMPLE){if($('script').value.trim()&&!confirm('Replace the current script?'))return;$('title').value='पाइथनको कथा';$('script').value=text;$('mode').value='dialogue';$('voiceA').value='ne-0';$('voiceB').value='ne-4';$('chapters').checked=true;$('plan').hidden=true;refresh();saveDraft();tab('studio')}
+function loadSample(text=SAMPLE){if($('script').value.trim()&&!confirm('Replace the current script?'))return;$('title').value='पाइथनको कथा';$('script').value=text;$('mode').value='dialogue';$('voiceA').value='ne-male';$('voiceB').value='ne-0';$('chapters').checked=true;$('plan').hidden=true;refresh();saveDraft();tab('studio')}
 function progress(title,text,pct){$('progress').hidden=false;$('progressTitle').textContent=title;$('progressText').textContent=text;$('progressPct').textContent=Math.round(pct)+'%';$('progressFill').style.width=Math.max(0,Math.min(100,pct))+'%'}
 function worker(){
  if(activeWorker)return activeWorker;
@@ -76,7 +77,7 @@ async function preview(id){
  const v=voiceById(id);if(!v)return;
  cancelled=false;lock(true);tab('studio');$('progress').scrollIntoView({behavior:'smooth',block:'nearest'});progress('Preparing voice preview',v.name+' · '+v.language,0);
  try{
-  const audio=await speak(SAMPLE_LINES[v.lang],id,Number($('speed').value),Number($('pitch').value),p=>{const n=p.total?p.current/p.total*100:10;progress('Preparing voice preview',p.message+(p.current?' '+Math.round(p.current/1048576)+' MB':''),n)});
+  const audio=await speak(v.sample||SAMPLE_LINES[v.lang],id,Number($('speed').value),Number($('pitch').value),p=>{const n=p.total?p.current/p.total*100:10;progress('Preparing voice preview',p.message+(p.current?' '+Math.round(p.current/1048576)+' MB':''),n)});
   if(cancelled)return;
   sampleURL=URL.createObjectURL(wav(audio));sampleAudio=new Audio(sampleURL);await sampleAudio.play().catch(()=>{});
   progress('Voice preview ready',v.name,100);
@@ -155,8 +156,8 @@ async function refreshLibrary(){
 }
 function renderVoices(){
  $('voiceGrid').innerHTML='';
- for(const v of VOICES.filter(x=>voiceFilter==='all'||x.lang===voiceFilter)){
-  let el=document.createElement('article');el.className='panel voice-card';el.innerHTML=`<div class="voice-heading"><div class="avatar ${v.speaker%2?'av-b':'av-a'}"><span></span><span></span><span></span><span></span></div><div><strong>${safe(v.name)}</strong><span>${safe(v.language)} · ${safe(v.gender)}</span></div><button class="roundplay listen" aria-label="Preview ${safe(v.name)}" ${running?'disabled':''}>▶</button></div><div class="voice-actions"><button class="outline setA">Use as A</button><button class="outline setB">Use as B</button></div>`;
+ for(const v of VOICES.filter(x=>(voiceFilter==='all'||x.lang===voiceFilter)&&(genderFilter==='all'||x.gender===genderFilter))){
+  let el=document.createElement('article');el.className='panel voice-card';el.innerHTML=`<div class="voice-heading"><div class="avatar ${v.speaker%2?'av-b':'av-a'}"><span></span><span></span><span></span><span></span></div><div><strong>${safe(v.name)}</strong><span>${safe(v.language)} · ${safe(v.gender)}</span></div><button class="roundplay listen" aria-label="Preview ${safe(v.name)}" ${running?'disabled':''}>▶</button></div><p class="voice-description">${safe(v.description)} · ${v.model.size} MB model</p><div class="voice-actions"><button class="outline setA">Use as A</button><button class="outline setB">Use as B</button></div>`;
   el.querySelector('.listen').onclick=()=>preview(v.id);
   for(const [cls,id] of [['.setA','voiceA'],['.setB','voiceB']])el.querySelector(cls).onclick=()=>{if(running){msg('Wait until generation is finished.');return}$(id).value=v.id;if(id==='voiceB'&&$('mode').value==='single')$('mode').value='dialogue';refresh();saveDraft();tab('studio');msg(v.name+' selected for speaker '+id.at(-1)+'.')};
   $('voiceGrid').append(el)
@@ -176,12 +177,13 @@ $('planBtn').onclick=()=>{try{const segments=getPlan(),chapters=chapterList(segm
 $('previewA').onclick=()=>preview($('voiceA').value);$('previewB').onclick=()=>preview($('voiceB').value);$('generate').onclick=generate;$('cancel').onclick=cancel;
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));$('newAudio').onclick=()=>tab('studio');
 document.querySelectorAll('#voiceFilters button').forEach(b=>b.onclick=()=>{voiceFilter=b.dataset.lang;document.querySelectorAll('#voiceFilters button').forEach(x=>x.classList.toggle('active',x===b));renderVoices()});
-$('manageModels').onclick=()=>{if(running){msg('Wait until generation finishes.');return}showDialog('<h2>Voice model downloads</h2><p>Neural models are downloaded from Hugging Face and cached in this browser, where supported. A shared Nepali model covers all 18 speakers. Removing models frees browser storage but requires a new download next time.</p><button class="outline delete" id="clearModels">Clear cached models</button>')};
+$('genderFilter').onchange=e=>{genderFilter=e.target.value;renderVoices()};
+$('manageModels').onclick=()=>{if(running){msg('Wait until generation finishes.');return}showDialog('<h2>Voice model downloads</h2><p>Neural models are downloaded from Hugging Face and cached in this browser, where supported. The original 18 female Nepali speakers share one model; Diwas uses a separate 114 MB male model. Removing models frees browser storage but requires a new download next time.</p><button class="outline delete" id="clearModels">Clear cached models</button>')};
 $('help').onclick=()=>showDialog('<h2>How to create audio</h2><p>Paste a script or import a text file. Select a voice and narration mode. For two speakers, begin each turn with [A] or [B]. Add headings with # to create chapters.</p><p>Neural voices run in your browser. The initial model and runtime downloads can take time. Use a recent Chrome or Edge browser and keep the tab open. Long audio needs memory and processing time. If a model download fails, check your connection and retry.</p><p>Save the finished MP3, WAV or chapter ZIP. Your files are stored only on this device, and may be removed if you clear site data.</p>');
-$('credits').onclick=()=>showDialog('<h2>Privacy &amp; model credits</h2><p>AudioStory uses local neural speech synthesis with Piper, ONNX Runtime Web and the Piper phonemizer. Voice model files are downloaded from Hugging Face; your script is not sent to the model provider. Browser storage contains drafts, voice models and recordings. No account or paid API is required.</p><p>Voice models: <a href="https://huggingface.co/rhasspy/piper-voices" target="_blank" rel="noopener">Piper voices</a>. Nepali training data: Google OpenSLR 43, CC BY-SA 4.0. Hindi Pratham and Priyamvada: AI4Bharat Indic corpus, CC BY-NC-SA 4.0. Hindi voices are provided for non-commercial use. See the respective model cards for English voice terms. Do not use generated speech for impersonation or deception. Upload only background audio you have permission to use.</p><p>Runtime: <a href="https://github.com/diffusion-studio/piper-wasm" target="_blank" rel="noopener">Piper WebAssembly source/build</a>, <a href="https://github.com/microsoft/onnxruntime" target="_blank" rel="noopener">ONNX Runtime source</a>, <a href="https://github.com/shijinyu/lamejs" target="_blank" rel="noopener">LAME MP3 encoder</a> and <a href="https://github.com/101arrowz/fflate" target="_blank" rel="noopener">fflate</a>.</p>');
+$('credits').onclick=()=>showDialog('<h2>Privacy &amp; model credits</h2><p>AudioStory uses local neural speech synthesis with Piper, ONNX Runtime Web and the Piper phonemizer. Voice model files are downloaded from Hugging Face; your script is not sent to the model provider. Browser storage contains drafts, voice models and recordings. No account or paid API is required.</p><p>Voice models: <a href="https://huggingface.co/rhasspy/piper-voices" target="_blank" rel="noopener">Piper voices</a>. Nepali female speakers: Google OpenSLR 43, CC BY-SA 4.0. Female display names are aliases, not actual speaker identities. Male Nepali: <a href="https://huggingface.co/diwass/nepali-english-codemixed-vits" target="_blank" rel="noopener">Nepali-English Code-Mixed VITS</a> by Diwas Shrestha, Aagav Ojha and Aabartan Man Karmacharya, Tribhuvan University (CC BY-SA 4.0). Voice contributor Diwas Shrestha consented to research and education; use only for those purposes. Do not represent generated speech as a real recording. This model reads Devanagari; unknown English words must be written in Devanagari. Hindi Pratham and Priyamvada: AI4Bharat Indic corpus, CC BY-NC-SA 4.0. Hindi voices are provided for non-commercial use. See the respective model cards for English voice terms. Do not use generated speech for impersonation or deception. Upload only background audio you have permission to use.</p><p>Runtime: <a href="https://github.com/diffusion-studio/piper-wasm" target="_blank" rel="noopener">Piper WebAssembly source/build</a>, <a href="https://github.com/microsoft/onnxruntime" target="_blank" rel="noopener">ONNX Runtime source</a>, <a href="https://github.com/shijinyu/lamejs" target="_blank" rel="noopener">LAME MP3 encoder</a> and <a href="https://github.com/101arrowz/fflate" target="_blank" rel="noopener">fflate</a>.</p>');
 $('closeDialog').onclick=()=>$('dialog').close();
 $('theme').onclick=()=>{document.body.classList.toggle('light');localStorage.setItem('audiostory-theme',document.body.classList.contains('light')?'light':'dark');$('theme').textContent=document.body.classList.contains('light')?'☾':'☀'};
-fillVoices($('voiceA'));fillVoices($('voiceB'));$('voiceA').value='ne-0';$('voiceB').value='ne-4';$('mode').value='single';restoreDraft();
+fillVoices($('voiceA'));fillVoices($('voiceB'));$('voiceA').value='ne-male';$('voiceB').value='ne-0';$('mode').value='single';restoreDraft();
 if(!voiceById($('voiceA').value))$('voiceA').value='ne-0';if(!voiceById($('voiceB').value))$('voiceB').value='ne-4';
 for(const id of fields)$(id).addEventListener('input',()=>{refresh();saveDraft();$('plan').hidden=true});
 for(const id of ['chapters','normalize'])$(id).onchange=()=>{refresh();saveDraft();$('plan').hidden=true};
