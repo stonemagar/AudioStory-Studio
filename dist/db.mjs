@@ -1,0 +1,5 @@
+const DB='audiostory-studio-v2';
+function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('recordings',{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+export async function put(record){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction('recordings','readwrite');tx.objectStore('recordings').put(record);tx.oncomplete=()=>{d.close();res()};tx.onerror=()=>{d.close();rej(tx.error)}})}
+export async function list(){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction('recordings','readonly'),r=tx.objectStore('recordings').getAll();r.onsuccess=()=>{d.close();res(r.result.sort((a,b)=>b.created-a.created))};r.onerror=()=>{d.close();rej(r.error)}})}
+export async function remove(id){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction('recordings','readwrite');tx.objectStore('recordings').delete(id);tx.oncomplete=()=>{d.close();res()};tx.onerror=()=>{d.close();rej(tx.error)}})}

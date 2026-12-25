@@ -1,0 +1,11 @@
+node_modules/
+*.log
+.DS_Store
+# Generated from pinned npm dependencies via npm run build.
+dist/assets/ort.wasm.min.mjs
+dist/assets/ort-wasm-simd-threaded.mjs
+dist/assets/ort-wasm-simd-threaded.wasm
+dist/assets/piper_phonemize.data
+dist/assets/piper_phonemize.wasm
+dist/assets/lamejs.mjs
+dist/assets/fflate.mjs
