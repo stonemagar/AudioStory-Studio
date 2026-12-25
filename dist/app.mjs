@@ -1,4 +1,4 @@
-import {VOICES,voiceById,SAMPLE_LINES,plan,chapterList,safeName} from './engine.mjs';
+import {VOICES,voiceById,SAMPLE_LINES,plan,chapterList,safeName} from './engine.mjs?v=2.1';
 import {SR,wav,mp3,join} from './audio.mjs';
 import * as db from './db.mjs';
 import {zipSync,strToU8} from './assets/fflate.mjs';
@@ -51,7 +51,7 @@ function loadSample(text=SAMPLE){if($('script').value.trim()&&!confirm('Replace 
 function progress(title,text,pct){$('progress').hidden=false;$('progressTitle').textContent=title;$('progressText').textContent=text;$('progressPct').textContent=Math.round(pct)+'%';$('progressFill').style.width=Math.max(0,Math.min(100,pct))+'%'}
 function worker(){
  if(activeWorker)return activeWorker;
- const w=new Worker(new URL('./voice-worker.mjs',import.meta.url),{type:'module'});
+ const w=new Worker(new URL('./voice-worker.mjs?v=2.1',import.meta.url),{type:'module'});
  w.onmessage=({data})=>{
   if(!pending||pending.id!==data.id)return;
   if(data.type==='progress')pending.progress(data);
